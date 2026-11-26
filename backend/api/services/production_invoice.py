@@ -7,11 +7,15 @@ like the expense report, and turned into a PDF by LibreOffice through
 api.services.production_report (its throwaway profile, its limit of two at
 once). Nothing names who made the packets: the invoice is the store's own
 record of a delivery.
+
+Once the slot is marked paid (production_slots.paid_at), the invoice says
+so: a PAID stamp with the day at the top, and the day and who marked it
+under the total, so a printed copy cannot be paid twice.
 """
 from __future__ import annotations
 
 import io
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from docx import Document
@@ -19,7 +23,7 @@ from docx.enum.table import WD_ROW_HEIGHT_RULE
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Cm, Pt
+from docx.shared import Cm, Pt, RGBColor
 from fastapi.concurrency import run_in_threadpool
 
 from api.models import ProductionRun, ProductionSlot
@@ -42,10 +46,16 @@ WIDTHS = [0.8, 5.0, 9.0, 3.0]
 RIGHT = {3}
 SIGN_WIDTHS = [5.6, 0.5, 5.6, 0.5, 5.6]
 SIGNATURES = ("Prepared by", "Received by", "Approved by")
+PAID_GREEN = RGBColor(0x04, 0x78, 0x57)
+DHAKA = timezone(timedelta(hours=6), "Asia/Dhaka")
 
 
 def _date(d: date) -> str:
     return d.strftime("%d %b %Y").lstrip("0")
+
+
+def _moment(t: datetime) -> str:
+    return t.strftime("%d %b %Y, %I:%M %p").lstrip("0").replace(" 0", " ")
 
 
 def rate(x: Decimal | float | None) -> str:
@@ -76,7 +86,13 @@ def invoice_context(
     # Received up to and including this slot, as it stood when it arrived.
     so_far = sum(s.packets for s in run.slots if s.number <= slot.number)
     lines = [c for c in slot.costs if c.amount or c.basis != "fixed"]
+    paid_at = slot.paid_at.astimezone(DHAKA) if slot.paid_at else None
+    paid_by = getattr(slot, "paid_by", None)
     return {
+        "paid": paid_at is not None,
+        "paid_on": _date(paid_at.date()) if paid_at else "",
+        "paid_at": _moment(paid_at) if paid_at else "",
+        "paid_by": paid_by.display_name if paid_by is not None else "",
         "store": store,
         "production": run.name,
         "opened_on": _date(run.opened_on),
@@ -99,7 +115,7 @@ def invoice_context(
         ],
         "total": taka(slot.total_cost),
         "note": slot.note or "",
-        "generated_at": now.strftime("%d %b %Y, %I:%M %p").lstrip("0").replace(" 0", " "),
+        "generated_at": _moment(now),
         "generated_by": generated_by,
         "filename": f"production-{run.id}-slot-{slot.number}.pdf",
     }
@@ -123,6 +139,14 @@ def render_docx(context: dict) -> bytes:
     p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     run = p.add_run(f"Received {context['received_on']}")
     run.font.color.rgb = MUTED
+    if context["paid"]:
+        p = right.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        p.paragraph_format.space_before = Pt(4)
+        run = p.add_run(f"PAID · {context['paid_on']}")
+        run.bold = True
+        run.font.size = Pt(13)
+        run.font.color.rgb = PAID_GREEN
 
     heading(doc, "Delivery")
     facts = table(doc, ["Production", "Opened", "Packets received", "Pieces"], [6.2, 3.4, 4.2, 4.0], {2, 3})
@@ -150,8 +174,26 @@ def render_docx(context: dict) -> bytes:
     t = table(doc, ["#", "Cost", "Worked out as", "Amount"], WIDTHS, RIGHT)
     for r in context["rows"]:
         row(t, [r["no"], r["label"], r["how"], r["amount"]], WIDTHS, RIGHT)
-    row(t, ["", "Total payable", "", context["total"]], WIDTHS, RIGHT, fill=TOTAL_FILL, bold=True)
+    row(
+        t,
+        ["", "Total paid" if context["paid"] else "Total payable", "", context["total"]],
+        WIDTHS,
+        RIGHT,
+        fill=TOTAL_FILL,
+        bold=True,
+    )
     keep_rows_whole(t)
+    if context["paid"]:
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(6)
+        run = p.add_run(f"Paid in full on {context['paid_at']}")
+        run.bold = True
+        run.font.size = Pt(9.5)
+        run.font.color.rgb = PAID_GREEN
+        if context["paid_by"]:
+            run = p.add_run(f" · marked by {context['paid_by']}")
+            run.font.size = Pt(9.5)
+            run.font.color.rgb = MUTED
 
     if context["note"]:
         p = doc.add_paragraph()

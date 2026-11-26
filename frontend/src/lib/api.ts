@@ -2681,6 +2681,29 @@ export type ProductionSlot = {
   costs: SlotCost[];
   totalCost: number;
   updatedAt: string;
+  /** When its invoice was paid, and who marked it; null while due. */
+  paidAt: string | null;
+  paidBy: string | null;
+};
+
+/** A day's Meta ad spend: dollars at a rate, counted in whole taka. */
+export type AdCost = {
+  id: number;
+  onDay: string;
+  usd: number;
+  rate: number;
+  amount: number;
+  note: string | null;
+  createdBy: string | null;
+};
+
+/** A payment from the courier, in taka. */
+export type Revenue = {
+  id: number;
+  onDay: string;
+  amount: number;
+  note: string | null;
+  createdBy: string | null;
 };
 
 /** A batch production in the list. */
@@ -2695,9 +2718,14 @@ export type ProductionRunSummary = {
   pending: number;
   materialsCost: number;
   slotsCost: number;
+  /** Meta ads in taka; part of totalCost. */
+  adsCost: number;
   totalCost: number;
   /** Total cost over the packets received so far; null before any arrive. */
   costPerPacket: number | null;
+  /** What the courier has paid, and that less the total cost. */
+  revenue: number;
+  profit: number;
   closed: boolean;
   closedEarly: boolean;
 };
@@ -2714,6 +2742,13 @@ export type ProductionRun = ProductionRunSummary & {
   costPerPiece: number | null;
   closedAt: string | null;
   updatedAt: string;
+  adCosts: AdCost[];
+  revenues: Revenue[];
+  /** Slots' invoices: paid so far, and still due. */
+  slotsPaid: number;
+  slotsDue: number;
+  /** The rate the next ad cost starts from. */
+  adRate: number;
 };
 
 /** What a new production and a new slot start from. */
@@ -2768,6 +2803,24 @@ type ApiSlot = {
   costs: ApiSlotCost[];
   total_cost: number;
   updated_at: string;
+  paid_at?: string | null;
+  paid_by?: string | null;
+};
+type ApiAdCost = {
+  id: number;
+  on_day: string;
+  usd: number;
+  rate: number;
+  amount: number;
+  note: string | null;
+  created_by: string | null;
+};
+type ApiRevenue = {
+  id: number;
+  on_day: string;
+  amount: number;
+  note: string | null;
+  created_by: string | null;
 };
 type ApiRunSummary = {
   id: number;
@@ -2780,8 +2833,11 @@ type ApiRunSummary = {
   pending: number;
   materials_cost: number;
   slots_cost: number;
+  ads_cost?: number;
   total_cost: number;
   cost_per_packet: number | null;
+  revenue?: number;
+  profit?: number;
   closed: boolean;
   closed_early: boolean;
 };
@@ -2796,6 +2852,11 @@ type ApiRun = ApiRunSummary & {
   cost_per_piece: number | null;
   closed_at: string | null;
   updated_at: string;
+  ad_costs?: ApiAdCost[];
+  revenues?: ApiRevenue[];
+  slots_paid?: number;
+  slots_due?: number;
+  ad_rate?: number;
 };
 
 function mapRunCost(c: ApiRunCost): RunCost {
@@ -2821,8 +2882,11 @@ function mapRunSummary(r: ApiRunSummary): ProductionRunSummary {
     pending: r.pending,
     materialsCost: r.materials_cost,
     slotsCost: r.slots_cost,
+    adsCost: r.ads_cost ?? 0,
     totalCost: r.total_cost,
     costPerPacket: r.cost_per_packet,
+    revenue: r.revenue ?? 0,
+    profit: r.profit ?? (r.revenue ?? 0) - r.total_cost,
     closed: r.closed,
     closedEarly: r.closed_early,
   };
@@ -2846,11 +2910,32 @@ function mapRun(r: ApiRun): ProductionRun {
       costs: s.costs,
       totalCost: s.total_cost,
       updatedAt: s.updated_at,
+      paidAt: s.paid_at ?? null,
+      paidBy: s.paid_by ?? null,
     })),
     piecesReceived: r.pieces_received,
     costPerPiece: r.cost_per_piece,
     closedAt: r.closed_at,
     updatedAt: r.updated_at,
+    adCosts: (r.ad_costs ?? []).map((a) => ({
+      id: a.id,
+      onDay: a.on_day,
+      usd: a.usd,
+      rate: a.rate,
+      amount: a.amount,
+      note: a.note,
+      createdBy: a.created_by,
+    })),
+    revenues: (r.revenues ?? []).map((v) => ({
+      id: v.id,
+      onDay: v.on_day,
+      amount: v.amount,
+      note: v.note,
+      createdBy: v.created_by,
+    })),
+    slotsPaid: r.slots_paid ?? 0,
+    slotsDue: r.slots_due ?? r.slots_cost,
+    adRate: r.ad_rate ?? 130,
   };
 }
 
@@ -3189,4 +3274,68 @@ export async function syncStock(): Promise<StockSyncResult> {
     unsizedOrders: r.unsized_orders,
     onHand: r.on_hand,
   };
+}
+
+/** The slot's invoice has been paid (production admins); locks the slot. */
+export async function markProductionSlotPaid(
+  runId: number,
+  slotId: number,
+  paid: boolean
+): Promise<ProductionRun> {
+  return mapRun(
+    await request<ApiRun>(`/api/production/runs/${runId}/slots/${slotId}/paid`, {
+      method: paid ? "POST" : "DELETE",
+    })
+  );
+}
+
+/** A day's Meta ad spend in dollars (production admins). usd and rate go as
+ *  strings so nothing is lost to floating point. */
+export async function saveProductionAdCost(
+  runId: number,
+  input: { onDay: string; usd: string; rate: string; note: string | null },
+  id?: number
+): Promise<ProductionRun> {
+  return mapRun(
+    await request<ApiRun>(
+      id === undefined
+        ? `/api/production/runs/${runId}/ad-costs`
+        : `/api/production/runs/${runId}/ad-costs/${id}`,
+      {
+        method: id === undefined ? "POST" : "PUT",
+        body: JSON.stringify({ on_day: input.onDay, usd: input.usd, rate: input.rate, note: input.note }),
+      }
+    )
+  );
+}
+
+export async function deleteProductionAdCost(runId: number, id: number): Promise<ProductionRun> {
+  return mapRun(
+    await request<ApiRun>(`/api/production/runs/${runId}/ad-costs/${id}`, { method: "DELETE" })
+  );
+}
+
+/** A payment from the courier, in taka (production admins). */
+export async function saveProductionRevenue(
+  runId: number,
+  input: { onDay: string; amount: number; note: string | null },
+  id?: number
+): Promise<ProductionRun> {
+  return mapRun(
+    await request<ApiRun>(
+      id === undefined
+        ? `/api/production/runs/${runId}/revenues`
+        : `/api/production/runs/${runId}/revenues/${id}`,
+      {
+        method: id === undefined ? "POST" : "PUT",
+        body: JSON.stringify({ on_day: input.onDay, amount: input.amount, note: input.note }),
+      }
+    )
+  );
+}
+
+export async function deleteProductionRevenue(runId: number, id: number): Promise<ProductionRun> {
+  return mapRun(
+    await request<ApiRun>(`/api/production/runs/${runId}/revenues/${id}`, { method: "DELETE" })
+  );
 }

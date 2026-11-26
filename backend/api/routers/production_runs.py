@@ -23,6 +23,12 @@ corrects open ones (quantities are often known only later), and records
 slots. Production admins also back-date, re-date, and delete slots. The CRM
 admins delete a whole production. Only a super admin closes early or
 reopens a closed production. A closed production is read only.
+
+The money around it is the production admins' to record, open or closed:
+marking a slot's invoice paid (which locks the slot), the daily Meta ad
+spend (typed in dollars, counted in taka at its rate; part of the total
+cost), and what the courier pays out (revenue). Profit is revenue less the
+total cost.
 """
 from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
@@ -34,8 +40,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api import tenancy
 from api.db import get_session
-from api.models import ProductionRun, ProductionRunCost, ProductionSlot, ProductionSlotCost
+from api.models import (
+    ProductionAdCost,
+    ProductionRevenue,
+    ProductionRun,
+    ProductionRunCost,
+    ProductionSlot,
+    ProductionSlotCost,
+)
 from api.schemas import (
+    ProductionAdCostIn,
+    ProductionAdCostOut,
+    ProductionRevenueIn,
+    ProductionRevenueOut,
     ProductionRunCloseIn,
     ProductionRunCostIn,
     ProductionRunCostOut,
@@ -73,6 +90,8 @@ DEFAULT_SLOT_COSTS: tuple[ProductionSlotCostOut, ...] = (
     ProductionSlotCostOut(label="Others", basis="fixed", amount=0),
 )
 DEFAULT_PIECES_PER_PACKET = 20
+# Taka to the US dollar for Meta ad spend, until someone types another.
+DEFAULT_AD_RATE = Decimal(130)
 
 
 def _today() -> date:
@@ -139,14 +158,29 @@ def slot_cost_amount(
     return whole(rate * packets * pieces_per_packet / 1000)
 
 
+def ad_amount(usd: Decimal, rate: Decimal) -> int:
+    """A day's ad spend in whole taka: $12.40 at 130 is 1,612 taka."""
+    return whole(usd * rate)
+
+
 def figures(run: ProductionRun) -> dict:
-    """Everything the pages show about a production, from what is saved."""
+    """Everything the pages show about a production, from what is saved.
+    Total cost is what making it cost (materials, slots) and selling it
+    (Meta ads); profit is the courier's payments less that."""
     received = sum(s.packets for s in run.slots)
     pieces = received * run.pieces_per_packet
     materials = run.raw_cost + sum(c.amount for c in run.costs)
     slots_cost = sum(s.total_cost for s in run.slots)
-    total = materials + slots_cost
+    slots_paid = sum(s.total_cost for s in run.slots if s.paid_at is not None)
+    ads = sum(a.amount for a in run.ad_costs)
+    revenue = sum(r.amount for r in run.revenues)
+    total = materials + slots_cost + ads
     return {
+        "ads_cost": ads,
+        "revenue": revenue,
+        "profit": revenue - total,
+        "slots_paid": slots_paid,
+        "slots_due": slots_cost - slots_paid,
         "slots": len(run.slots),
         "received": received,
         "pending": max(run.units - received, 0),
@@ -203,6 +237,8 @@ def _slot_out(s: ProductionSlot, pieces_per_packet: int) -> ProductionSlotOut:
         ],
         total_cost=s.total_cost,
         updated_at=s.updated_at,
+        paid_at=s.paid_at,
+        paid_by=s.paid_by.display_name if s.paid_by else None,
     )
 
 
@@ -219,8 +255,11 @@ def _summary_fields(run: ProductionRun) -> dict:
         "pending": f["pending"],
         "materials_cost": f["materials_cost"],
         "slots_cost": f["slots_cost"],
+        "ads_cost": f["ads_cost"],
         "total_cost": f["total_cost"],
         "cost_per_packet": f["cost_per_packet"],
+        "revenue": f["revenue"],
+        "profit": f["profit"],
         "closed": run.closed_at is not None,
         "closed_early": run.closed_early,
     }
@@ -240,6 +279,31 @@ def run_out(run: ProductionRun) -> ProductionRunOut:
         cost_per_piece=f["cost_per_piece"],
         closed_at=run.closed_at,
         updated_at=run.updated_at,
+        ad_costs=[
+            ProductionAdCostOut(
+                id=a.id,
+                on_day=a.on_day,
+                usd=float(a.usd),
+                rate=float(a.rate),
+                amount=a.amount,
+                note=a.note,
+                created_by=a.created_by.display_name if a.created_by else None,
+            )
+            for a in run.ad_costs
+        ],
+        revenues=[
+            ProductionRevenueOut(
+                id=r.id,
+                on_day=r.on_day,
+                amount=r.amount,
+                note=r.note,
+                created_by=r.created_by.display_name if r.created_by else None,
+            )
+            for r in run.revenues
+        ],
+        slots_paid=f["slots_paid"],
+        slots_due=f["slots_due"],
+        ad_rate=float(run.ad_costs[-1].rate) if run.ad_costs else float(DEFAULT_AD_RATE),
     )
 
 
@@ -321,6 +385,14 @@ def _slot(run: ProductionRun, slot_id: int) -> ProductionSlot:
     if slot is None:
         raise HTTPException(status_code=404, detail="No such slot")
     return slot
+
+
+def _unpaid(slot: ProductionSlot) -> None:
+    """A paid slot is locked: what was paid and what it says must agree."""
+    if slot.paid_at is not None:
+        raise HTTPException(
+            status_code=409, detail=f"Slot {slot.number} is paid; mark it unpaid to change it"
+        )
 
 
 def _check_date(day: date, *, admin: bool, today: date) -> None:
@@ -486,6 +558,11 @@ async def edit_run(
     run.updated_by_id = ctx.user.id
     run.costs = _cost_rows(body.costs, body.units, store_id)
     if body.pieces_per_packet != run.pieces_per_packet:
+        if any(s.paid_at is not None for s in run.slots):
+            raise HTTPException(
+                status_code=409,
+                detail="Some slots are paid; pieces per packet would change what they cost",
+            )
         run.pieces_per_packet = body.pieces_per_packet
         for slot in run.slots:
             reprice_slot(slot, run.pieces_per_packet)
@@ -573,6 +650,7 @@ async def edit_slot(
     run = await _load(session, store_id, run_id)
     _open(run)
     slot = _slot(run, slot_id)
+    _unpaid(slot)
     _check_slot(run, body, keep=slot)
     slot.received_on = body.received_on
     slot.packets = body.packets
@@ -599,7 +677,9 @@ async def delete_slot(
     store_id = ctx.store.id
     run = await _load(session, store_id, run_id)
     _open(run)
-    run.slots.remove(_slot(run, slot_id))
+    slot = _slot(run, slot_id)
+    _unpaid(slot)
+    run.slots.remove(slot)
     run.updated_by_id = ctx.user.id
     await session.commit()
     return await _reload(session, store_id, run_id)
@@ -678,3 +758,179 @@ async def slot_invoice(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{context["filename"]}"'},
     )
+
+
+# --- Paying slots, ads, courier revenue -------------------------------------------
+#
+# Money, not production: a production admin records it, and it may come in
+# after the production is closed (the courier pays out after delivery), so
+# none of these need the production open.
+
+
+def _not_future(day: date) -> None:
+    if day > _today():
+        raise HTTPException(status_code=400, detail="That day has not happened yet")
+
+
+@router.post("/{run_id}/slots/{slot_id}/paid", response_model=ProductionRunOut)
+async def mark_slot_paid(
+    run_id: int,
+    slot_id: int,
+    session: AsyncSession = Depends(get_session),
+    ctx: tenancy.StoreContext = Depends(_admin),
+) -> ProductionRunOut:
+    """The slot's invoice has been paid. Locks the slot."""
+    store_id = ctx.store.id
+    slot = _slot(await _load(session, store_id, run_id), slot_id)
+    if slot.paid_at is not None:
+        raise HTTPException(status_code=409, detail=f"Slot {slot.number} is already paid")
+    slot.paid_at = datetime.now(timezone.utc)
+    slot.paid_by_id = ctx.user.id
+    await session.commit()
+    return await _reload(session, store_id, run_id)
+
+
+@router.delete("/{run_id}/slots/{slot_id}/paid", response_model=ProductionRunOut)
+async def mark_slot_unpaid(
+    run_id: int,
+    slot_id: int,
+    session: AsyncSession = Depends(get_session),
+    ctx: tenancy.StoreContext = Depends(_admin),
+) -> ProductionRunOut:
+    """Undo a payment marked by mistake; the slot can be changed again."""
+    store_id = ctx.store.id
+    slot = _slot(await _load(session, store_id, run_id), slot_id)
+    slot.paid_at = None
+    slot.paid_by_id = None
+    await session.commit()
+    return await _reload(session, store_id, run_id)
+
+
+def _ad(run: ProductionRun, ad_id: int) -> ProductionAdCost:
+    found = next((a for a in run.ad_costs if a.id == ad_id), None)
+    if found is None:
+        raise HTTPException(status_code=404, detail="No such ad cost")
+    return found
+
+
+@router.post("/{run_id}/ad-costs", response_model=ProductionRunOut, status_code=201)
+async def add_ad_cost(
+    run_id: int,
+    body: ProductionAdCostIn,
+    session: AsyncSession = Depends(get_session),
+    ctx: tenancy.StoreContext = Depends(_admin),
+) -> ProductionRunOut:
+    """A day's Meta ad spend, in dollars; counted in taka at its rate."""
+    _not_future(body.on_day)
+    store_id = ctx.store.id
+    run = await _load(session, store_id, run_id)
+    run.ad_costs.append(
+        ProductionAdCost(
+            store_id=store_id,
+            on_day=body.on_day,
+            usd=body.usd,
+            rate=body.rate,
+            amount=ad_amount(body.usd, body.rate),
+            note=(body.note or "").strip() or None,
+            created_by_id=ctx.user.id,
+        )
+    )
+    await session.commit()
+    return await _reload(session, store_id, run_id)
+
+
+@router.put("/{run_id}/ad-costs/{ad_id}", response_model=ProductionRunOut)
+async def edit_ad_cost(
+    run_id: int,
+    ad_id: int,
+    body: ProductionAdCostIn,
+    session: AsyncSession = Depends(get_session),
+    ctx: tenancy.StoreContext = Depends(_admin),
+) -> ProductionRunOut:
+    _not_future(body.on_day)
+    store_id = ctx.store.id
+    row = _ad(await _load(session, store_id, run_id), ad_id)
+    row.on_day = body.on_day
+    row.usd = body.usd
+    row.rate = body.rate
+    row.amount = ad_amount(body.usd, body.rate)
+    row.note = (body.note or "").strip() or None
+    await session.commit()
+    return await _reload(session, store_id, run_id)
+
+
+@router.delete("/{run_id}/ad-costs/{ad_id}", response_model=ProductionRunOut)
+async def delete_ad_cost(
+    run_id: int,
+    ad_id: int,
+    session: AsyncSession = Depends(get_session),
+    ctx: tenancy.StoreContext = Depends(_admin),
+) -> ProductionRunOut:
+    store_id = ctx.store.id
+    run = await _load(session, store_id, run_id)
+    run.ad_costs.remove(_ad(run, ad_id))
+    await session.commit()
+    return await _reload(session, store_id, run_id)
+
+
+def _revenue(run: ProductionRun, revenue_id: int) -> ProductionRevenue:
+    found = next((r for r in run.revenues if r.id == revenue_id), None)
+    if found is None:
+        raise HTTPException(status_code=404, detail="No such payment")
+    return found
+
+
+@router.post("/{run_id}/revenues", response_model=ProductionRunOut, status_code=201)
+async def add_revenue(
+    run_id: int,
+    body: ProductionRevenueIn,
+    session: AsyncSession = Depends(get_session),
+    ctx: tenancy.StoreContext = Depends(_admin),
+) -> ProductionRunOut:
+    """A payment the courier made, in taka."""
+    _not_future(body.on_day)
+    store_id = ctx.store.id
+    run = await _load(session, store_id, run_id)
+    run.revenues.append(
+        ProductionRevenue(
+            store_id=store_id,
+            on_day=body.on_day,
+            amount=body.amount,
+            note=(body.note or "").strip() or None,
+            created_by_id=ctx.user.id,
+        )
+    )
+    await session.commit()
+    return await _reload(session, store_id, run_id)
+
+
+@router.put("/{run_id}/revenues/{revenue_id}", response_model=ProductionRunOut)
+async def edit_revenue(
+    run_id: int,
+    revenue_id: int,
+    body: ProductionRevenueIn,
+    session: AsyncSession = Depends(get_session),
+    ctx: tenancy.StoreContext = Depends(_admin),
+) -> ProductionRunOut:
+    _not_future(body.on_day)
+    store_id = ctx.store.id
+    row = _revenue(await _load(session, store_id, run_id), revenue_id)
+    row.on_day = body.on_day
+    row.amount = body.amount
+    row.note = (body.note or "").strip() or None
+    await session.commit()
+    return await _reload(session, store_id, run_id)
+
+
+@router.delete("/{run_id}/revenues/{revenue_id}", response_model=ProductionRunOut)
+async def delete_revenue(
+    run_id: int,
+    revenue_id: int,
+    session: AsyncSession = Depends(get_session),
+    ctx: tenancy.StoreContext = Depends(_admin),
+) -> ProductionRunOut:
+    store_id = ctx.store.id
+    run = await _load(session, store_id, run_id)
+    run.revenues.remove(_revenue(run, revenue_id))
+    await session.commit()
+    return await _reload(session, store_id, run_id)

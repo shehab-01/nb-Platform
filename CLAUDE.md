@@ -60,11 +60,12 @@ are), `docs/ARCHITECTURE-V1.md` (what we inherited), `DEV.md` (running it),
 ```
 backend/   FastAPI. api/models.py, api/routers/*, api/services/* (meta_capi,
            pathao, pathao_address, carrybee, courier), api/stores.py (host → store), api/tenancy.py
-           (memberships, X-Admin-Store), alembic/versions (0001–0058), scripts/seed_dev.py,
+           (memberships, X-Admin-Store), alembic/versions (0001–0059), scripts/seed_dev.py,
            tests/ (pytest, no DB). Production pages come in modes picked per
            store (stores.production_mode, PRODUCTION_MODES): "cooking"
            (routers/production.py, by day) and "batch" (routers/production_runs.py,
-           an order received in slots, services/production_invoice.py).
+           an order received in slots, services/production_invoice.py; paid slots,
+           Meta ad cost in USD at a per-row rate, courier revenue, profit).
            Stock (stores.stock_enabled; routers/stock.py, services/stock.py):
            a ledger of packets — slots in, orders moved to History out
            (line qty × order_items.stock_packets, copied from the option when

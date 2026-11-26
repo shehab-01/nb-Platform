@@ -53,7 +53,7 @@ function lastDay(month: string): string {
   return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 }
 
-const COLS = "grid grid-cols-[6rem_minmax(0,1fr)_6rem_6rem_6rem_7rem_6.5rem] gap-3 px-5";
+const COLS = "grid grid-cols-[6rem_minmax(0,1fr)_6rem_6rem_6rem_7rem_6.5rem_7rem] gap-3 px-5";
 
 function Runs() {
   const router = useRouter();
@@ -216,7 +216,7 @@ function Runs() {
 
       <Card className="mt-4 gap-0 overflow-hidden py-0">
         <div className="overflow-x-auto">
-          <div className="min-w-176">
+          <div className="min-w-200">
             <div className={cn(COLS, "border-b bg-muted/40 py-3 text-xs font-medium text-muted-foreground")}>
               <span>Opened</span>
               <span>Production</span>
@@ -225,6 +225,7 @@ function Runs() {
               <span className="text-right">Pending</span>
               <span className="text-right">Total cost</span>
               <span className="text-right">Per packet</span>
+              <span className="text-right">Profit</span>
             </div>
             {runs === null ? (
               <div className="grid gap-2 p-5">
@@ -263,6 +264,14 @@ function Runs() {
                   <span className="text-right tabular-nums">{taka(r.totalCost)}</span>
                   <span className="text-right font-semibold tabular-nums">
                     {r.costPerPacket === null ? "—" : takaPaisa(r.costPerPacket)}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-right font-semibold tabular-nums",
+                      r.profit < 0 ? "text-destructive" : "text-emerald-700 dark:text-emerald-400"
+                    )}
+                  >
+                    {r.profit < 0 ? `−${taka(-r.profit)}` : taka(r.profit)}
                   </span>
                 </div>
               ))

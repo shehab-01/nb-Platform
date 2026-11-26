@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  Eye,
   FileDown,
   Loader2,
   Lock,
@@ -29,6 +30,13 @@ import {
   slotLineAmount,
   StatusBadge,
 } from "@/components/admin/production/batch/shared";
+import {
+  AdCostsCard,
+  PaidBadge,
+  ProfitCard,
+  RevenuesCard,
+  SlotDetailsDialog,
+} from "@/components/admin/production/batch/run-money";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -86,9 +94,11 @@ function how(c: SlotCost, packets: number, pieces: number): string {
 
 /**
  * One batch production: received against ordered, what was bought up front,
- * every slot with its invoice, and closing. Anyone on Production receives
- * slots and fills in the order while it is open; production admins delete
- * slots; CRM admins delete the production; a super admin closes early and
+ * every slot with its invoice, and closing; then the money around it — the
+ * Meta ad spend, the courier's payouts, and the profit. Anyone on
+ * Production receives slots and fills in the order while it is open;
+ * production admins delete slots, mark them paid and record ads and
+ * revenue; CRM admins delete the production; a super admin closes early and
  * reopens.
  */
 export function RunView({ id }: { id: number }) {
@@ -117,6 +127,8 @@ export function RunView({ id }: { id: number }) {
   const [closing, setClosing] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
   const [slotToDelete, setSlotToDelete] = React.useState<ProductionSlot | null>(null);
+  // The slot whose details are open, by id so it follows every save.
+  const [detailsId, setDetailsId] = React.useState<number | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
 
@@ -126,6 +138,8 @@ export function RunView({ id }: { id: number }) {
   if (!run) return <Skeleton className="h-96 w-full" />;
 
   const open = !run.closed;
+  const admin = can("production.admin");
+  const details = run.slotList.find((s) => s.id === detailsId) ?? null;
   const invoice = async (s: ProductionSlot) => {
     setBusy(`invoice-${s.id}`);
     setActionError(null);
@@ -249,20 +263,34 @@ export function RunView({ id }: { id: number }) {
 
       {/* --- Figures --- */}
       <div className="mt-4 grid grid-cols-2 gap-4 @3xl:grid-cols-4">
-        <Figure label="Bought up front" value={taka(run.materialsCost)} />
-        <Figure label="Slot costs" value={taka(run.slotsCost)} note={`${run.slots} ${run.slots === 1 ? "slot" : "slots"}`} />
-        <Figure label="Total cost" value={taka(run.totalCost)} />
+        <Figure
+          label="Total cost"
+          value={taka(run.totalCost)}
+          note={run.adsCost ? `incl. ${taka(run.adsCost)} Meta ads` : undefined}
+        />
+        <Figure
+          label="Courier revenue"
+          value={taka(run.revenue)}
+          note={`${run.revenues.length} ${run.revenues.length === 1 ? "payment" : "payments"}`}
+        />
+        <Figure
+          label={run.profit < 0 ? "Loss" : "Profit"}
+          value={run.profit < 0 ? `−${taka(-run.profit)}` : taka(run.profit)}
+          note="revenue − total cost"
+          emphasis
+        />
         <Figure
           label={run.closed ? "Cost per packet" : "Cost per packet so far"}
           value={run.costPerPacket === null ? "—" : takaPaisa(run.costPerPacket)}
           note={run.costPerPiece === null ? undefined : `${takaPaisa(run.costPerPiece)} per piece`}
-          emphasis
         />
       </div>
 
       <div className="mt-4 grid gap-4 @5xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <div className="grid content-start gap-4">
+        <ProfitCard run={run} />
         {/* --- Bought up front --- */}
-        <Card className="gap-3 self-start">
+        <Card className="gap-3">
           <CardHeader>
             <CardTitle>Bought for this order</CardTitle>
           </CardHeader>
@@ -297,6 +325,9 @@ export function RunView({ id }: { id: number }) {
             {run.note && <p className="mt-3 text-xs whitespace-pre-line text-muted-foreground">{run.note}</p>}
           </CardContent>
         </Card>
+        <AdCostsCard run={run} admin={admin} onSaved={setRun} />
+        <RevenuesCard run={run} admin={admin} onSaved={setRun} />
+        </div>
 
         {/* --- Slots --- */}
         <section className="grid content-start gap-3">
@@ -321,17 +352,27 @@ export function RunView({ id }: { id: number }) {
                 <CardContent className="grid gap-3 px-5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <div className="font-semibold">
+                      <div className="flex flex-wrap items-center gap-x-2 font-semibold">
                         Slot {s.number}
-                        <span className="ml-2 text-sm font-normal text-muted-foreground">
+                        <span className="text-sm font-normal text-muted-foreground">
                           {dayLabel(s.receivedOn, { weekday: true })}
                         </span>
+                        {s.paidAt && <PaidBadge />}
                       </div>
                       <div className="text-sm text-muted-foreground">
                         {count(s.packets)} packets · {count(s.pieces)} pieces
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1.5"
+                        onClick={() => setDetailsId(s.id)}
+                      >
+                        <Eye className="size-3.5" />
+                        Details
+                      </Button>
                       <Button
                         variant="outline"
                         size="sm"
@@ -346,13 +387,14 @@ export function RunView({ id }: { id: number }) {
                         )}
                         Invoice
                       </Button>
-                      {open && (
+                      {/* A paid slot is locked until it is marked unpaid. */}
+                      {open && !s.paidAt && (
                         <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => setEditing(s)}>
                           <Pencil className="size-3.5" />
                           Edit
                         </Button>
                       )}
-                      {open && can("production.admin") && (
+                      {open && admin && !s.paidAt && (
                         <Button
                           variant="ghost"
                           size="sm"
@@ -400,6 +442,16 @@ export function RunView({ id }: { id: number }) {
           }}
         />
       )}
+      <SlotDetailsDialog
+        run={run}
+        slot={details}
+        admin={admin}
+        how={how}
+        invoiceBusy={details !== null && busy === `invoice-${details.id}`}
+        onInvoice={invoice}
+        onClose={() => setDetailsId(null)}
+        onSaved={setRun}
+      />
       <CloseDialog
         run={run}
         open={closing}

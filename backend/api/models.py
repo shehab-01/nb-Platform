@@ -1381,6 +1381,16 @@ class ProductionRun(Base):
     slots: Mapped[list["ProductionSlot"]] = relationship(
         lazy="selectin", order_by="ProductionSlot.number", cascade="all, delete-orphan"
     )
+    ad_costs: Mapped[list["ProductionAdCost"]] = relationship(
+        lazy="selectin",
+        order_by="[ProductionAdCost.on_day, ProductionAdCost.id]",
+        cascade="all, delete-orphan",
+    )
+    revenues: Mapped[list["ProductionRevenue"]] = relationship(
+        lazy="selectin",
+        order_by="[ProductionRevenue.on_day, ProductionRevenue.id]",
+        cascade="all, delete-orphan",
+    )
 
     __table_args__ = (Index("ix_production_runs_store_opened", "store_id", "opened_on"),)
 
@@ -1424,6 +1434,10 @@ class ProductionSlot(Base):
     packets: Mapped[int] = mapped_column(Integer)
     note: Mapped[str | None] = mapped_column(String(300))
     total_cost: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # When its invoice was paid; null while it is still due. A paid slot is
+    # locked: what was paid and what the slot says must not part.
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    paid_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_by_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )
@@ -1437,12 +1451,68 @@ class ProductionSlot(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
+    paid_by: Mapped["User | None"] = relationship(lazy="joined", foreign_keys=[paid_by_id])
     costs: Mapped[list["ProductionSlotCost"]] = relationship(
         lazy="selectin", order_by="ProductionSlotCost.position", cascade="all, delete-orphan"
     )
 
     __table_args__ = (
         Index("ix_production_slots_store_run_number", "store_id", "run_id", "number", unique=True),
+    )
+
+
+class ProductionAdCost(Base):
+    """Meta ad spend for a batch production on one day. Typed in US dollars
+    as the ad account bills; amount is whole taka at the row's own rate, so
+    changing the rate later never rewrites a past day. Part of the cost."""
+
+    __tablename__ = "production_ad_costs"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id", ondelete="RESTRICT"))
+    run_id: Mapped[int] = mapped_column(ForeignKey("production_runs.id", ondelete="CASCADE"))
+    on_day: Mapped[date] = mapped_column(Date)
+    usd: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    rate: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    amount: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(String(200))
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    created_by: Mapped["User | None"] = relationship(lazy="joined")
+
+    __table_args__ = (
+        Index("ix_production_ad_costs_store_run_day", "store_id", "run_id", "on_day"),
+    )
+
+
+class ProductionRevenue(Base):
+    """A payment the courier made for a batch production's parcels, in taka.
+    Revenue − the production's total cost is its profit."""
+
+    __tablename__ = "production_revenues"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id", ondelete="RESTRICT"))
+    run_id: Mapped[int] = mapped_column(ForeignKey("production_runs.id", ondelete="CASCADE"))
+    on_day: Mapped[date] = mapped_column(Date)
+    amount: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(String(200))
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    created_by: Mapped["User | None"] = relationship(lazy="joined")
+
+    __table_args__ = (
+        Index("ix_production_revenues_store_run_day", "store_id", "run_id", "on_day"),
     )
 
 

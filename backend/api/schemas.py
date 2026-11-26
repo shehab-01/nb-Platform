@@ -1721,6 +1721,45 @@ class ProductionSlotOut(BaseModel):
     costs: list[ProductionSlotCostOut]
     total_cost: int
     updated_at: datetime
+    # When its invoice was paid, and who marked it; null while still due.
+    paid_at: datetime | None = None
+    paid_by: str | None = None
+
+
+class ProductionAdCostIn(BaseModel):
+    """A day's Meta ad spend, in US dollars as the ad account bills it."""
+
+    on_day: date
+    usd: Decimal = Field(gt=0, le=1_000_000, decimal_places=2)
+    # Taka to the dollar; the page offers the last rate used (130 at first).
+    rate: Decimal = Field(default=Decimal(130), gt=0, le=10_000, decimal_places=2)
+    note: str | None = Field(default=None, max_length=200)
+
+
+class ProductionAdCostOut(BaseModel):
+    id: int
+    on_day: date
+    usd: float
+    rate: float
+    amount: int
+    note: str | None = None
+    created_by: str | None = None
+
+
+class ProductionRevenueIn(BaseModel):
+    """A payment from the courier, in taka."""
+
+    on_day: date
+    amount: int = Field(ge=1, le=100_000_000)
+    note: str | None = Field(default=None, max_length=200)
+
+
+class ProductionRevenueOut(BaseModel):
+    id: int
+    on_day: date
+    amount: int
+    note: str | None = None
+    created_by: str | None = None
 
 
 class ProductionRunSummary(BaseModel):
@@ -1736,9 +1775,14 @@ class ProductionRunSummary(BaseModel):
     pending: int
     materials_cost: int
     slots_cost: int
+    # Meta ads, in taka; part of total_cost.
+    ads_cost: int = 0
     total_cost: int
     # Total cost over the packets received so far; null before any arrive.
     cost_per_packet: float | None = None
+    # What the courier has paid out, and revenue − total cost.
+    revenue: int = 0
+    profit: int = 0
     closed: bool = False
     closed_early: bool = False
 
@@ -1756,6 +1800,13 @@ class ProductionRunOut(ProductionRunSummary):
     cost_per_piece: float | None = None
     closed_at: datetime | None = None
     updated_at: datetime
+    ad_costs: list[ProductionAdCostOut] = []
+    revenues: list[ProductionRevenueOut] = []
+    # Slots' invoices: paid so far, and still due.
+    slots_paid: int = 0
+    slots_due: int = 0
+    # The rate the next ad cost starts from: the last one used, else 130.
+    ad_rate: float = 130
 
 
 class ProductionRunDefaults(BaseModel):

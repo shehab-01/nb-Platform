@@ -261,6 +261,13 @@ export function RunView({ id }: { id: number }) {
         </div>
       )}
 
+      {/* --- Money in and out while it sells: up here, next to the figures
+          they feed, so they are entered without scrolling past the slots. --- */}
+      <div className="mt-4 grid items-start gap-4 @3xl:grid-cols-2">
+        <AdCostsCard run={run} admin={admin} onSaved={setRun} />
+        <RevenuesCard run={run} admin={admin} onSaved={setRun} />
+      </div>
+
       {/* --- Figures --- */}
       <div className="mt-4 grid grid-cols-2 gap-4 @3xl:grid-cols-4">
         <Figure
@@ -325,8 +332,6 @@ export function RunView({ id }: { id: number }) {
             {run.note && <p className="mt-3 text-xs whitespace-pre-line text-muted-foreground">{run.note}</p>}
           </CardContent>
         </Card>
-        <AdCostsCard run={run} admin={admin} onSaved={setRun} />
-        <RevenuesCard run={run} admin={admin} onSaved={setRun} />
         </div>
 
         {/* --- Slots --- */}

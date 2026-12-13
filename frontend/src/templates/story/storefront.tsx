@@ -22,20 +22,23 @@ import { useOrderDraft } from "@/lib/use-order-draft";
 import { STORY_HIDE } from "@/templates/catalog";
 import { cooldownMessageBn } from "@/templates/cooldown";
 import { BlendArt, HarvestArt } from "@/templates/story/art";
+import { Arrow, Asterisk } from "@/templates/story/icons";
 import { StoryLogo } from "@/templates/story/logo";
 import type { StorefrontProps } from "@/templates/types";
 
 /** The API takes 1–50 of a line (schemas.OrderCreate.quantity). */
 const MAX_QUANTITY = 50;
 
-/** The feature cards' marks and looks, in the order the texts number them. */
-const TILES = [
-  { mark: "✳", look: "big" },
+/** The feature cards' marks and looks, in the order the texts number them.
+ * The asterisk and arrow are drawn (icons.tsx): phones turn the characters
+ * into emoji. */
+const TILES: { mark: ReactNode; look: string }[] = [
+  { mark: <Asterisk />, look: "big" },
   { mark: "◇", look: "" },
   { mark: "◎", look: "" },
   { mark: "≈", look: "dark" },
-  { mark: "↗", look: "" },
-] as const;
+  { mark: <Arrow />, look: "" },
+];
 
 const FAQS = [1, 2, 3, 4, 5];
 
@@ -228,7 +231,7 @@ export function Storefront({ listing, store }: StorefrontProps) {
             {faqs.length > 0 && <Jump to="faq">সাধারণ প্রশ্ন</Jump>}
           </div>
           <button type="button" className="btn" onClick={goOrder}>
-            অর্ডার করুন ↗
+            অর্ডার করুন <Arrow />
           </button>
         </nav>
       </header>
@@ -271,7 +274,7 @@ export function Storefront({ listing, store }: StorefrontProps) {
           </div>
           <div className="hero-action">
             <button type="button" className="btn" onClick={goOrder}>
-              এখনই অর্ডার করুন ↗
+              এখনই অর্ডার করুন <Arrow />
             </button>
             <Jump to="source">উৎসের গল্প ↓</Jump>
           </div>
@@ -280,7 +283,9 @@ export function Storefront({ listing, store }: StorefrontProps) {
         {strip.length > 0 && (
           <div className="strip">
             {strip.map((s, i) => (
-              <span key={i}>✳ {s}</span>
+              <span key={i}>
+                <Asterisk /> {s}
+              </span>
             ))}
           </div>
         )}
@@ -342,7 +347,7 @@ export function Storefront({ listing, store }: StorefrontProps) {
               </div>
               <StepText n={3} t={t}>
                 <button type="button" className="btn" onClick={goOrder}>
-                  অর্ডার করুন ↗
+                  অর্ডার করুন <Arrow />
                 </button>
               </StepText>
             </article>
@@ -482,7 +487,13 @@ export function Storefront({ listing, store }: StorefrontProps) {
                     aria-invalid={submitError === "address" || undefined}
                   />
                   <button type="submit" className="btn" disabled={submitting}>
-                    {submitting ? "অর্ডার পাঠানো হচ্ছে…" : "অর্ডার নিশ্চিত করুন ↗"}
+                    {submitting ? (
+                      "অর্ডার পাঠানো হচ্ছে…"
+                    ) : (
+                      <>
+                        অর্ডার নিশ্চিত করুন <Arrow />
+                      </>
+                    )}
                   </button>
                   <div className="notice" role="status" data-error={submitError !== null || undefined}>
                     {submitError === null
@@ -519,7 +530,7 @@ export function Storefront({ listing, store }: StorefrontProps) {
           <b>{taka(variant.unitPrice)}</b>
         </div>
         <button type="button" className="btn" onClick={goOrder}>
-          অর্ডার করুন ↗
+          অর্ডার করুন <Arrow />
         </button>
       </div>
     </div>

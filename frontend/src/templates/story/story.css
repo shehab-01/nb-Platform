@@ -262,6 +262,41 @@
   line-height: 1;
 }
 
+/* The drawn asterisk and arrow (icons.tsx): text-sized, in the text's
+   colour, so phones show the same thin olive marks as the design. */
+.nb-st .ico {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nb-st .symbol .ico {
+  display: block;
+  stroke-width: 1.5;
+}
+.nb-st .big .symbol .ico {
+  stroke-width: 0.9;
+}
+.nb-st .strip .ico {
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 2px;
+  stroke-width: 1.6;
+  opacity: 0.8;
+}
+/* A button's flex gap is wider than the space the design had before ↗. */
+.nb-st .btn .arrow {
+  width: 0.9em;
+  height: 0.9em;
+  margin-left: -6px;
+}
+
 /* --- 02 Story ------------------------------------------------------------ */
 
 .nb-st .journey6 {

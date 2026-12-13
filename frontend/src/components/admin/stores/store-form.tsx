@@ -29,9 +29,13 @@ import {
   isHexColor,
   resolveContent,
   resolveOptions,
+  SWITCH_OFF,
+  SWITCH_ON,
+  switchOn,
   templateInfo,
   type ColorField,
   type ContentField,
+  type SwitchField,
   type TextField,
 } from "@/templates/catalog";
 import { COOLDOWN_CHOICES } from "@/templates/cooldown";
@@ -161,14 +165,20 @@ export function StoreForm({
   const slots = templateInfo(d.template).content;
   const textFields = templateInfo(d.template).texts;
   const colorFields = templateInfo(d.template).colors;
+  const switchFields = templateInfo(d.template).switches ?? [];
   // Grouped fields (a section's picture, title and colour) get a card per
   // group, in the order the template lists them; the rest go in the
   // Pictures and Text & colours cards.
   const pictureSlots = slots.filter((f) => !f.group);
   const ownTexts = textFields.filter((f) => !f.group);
   const ownColors = colorFields.filter((f) => !f.group);
+  const ownSwitches = switchFields.filter((f) => !f.group);
   const groups = [
-    ...new Set([...slots, ...textFields, ...colorFields].flatMap((f) => (f.group ? [f.group] : []))),
+    ...new Set(
+      [...slots, ...textFields, ...colorFields, ...switchFields].flatMap((f) =>
+        f.group ? [f.group] : [],
+      ),
+    ),
   ];
   const badColor = colorFields.find((f) => opts[f.key] && !isHexColor(opts[f.key]));
   // Switching a store that offers several sizes onto a template without a
@@ -338,6 +348,22 @@ export function StoreForm({
         placeholder={field.placeholder ?? field.defaultValue}
         value={opts[field.key] ?? ""}
         onChange={(e) => setOpts({ ...opts, [field.key]: e.target.value })}
+      />
+    </Row>
+  );
+  // A switch saves only a change from the template's default; back at the
+  // default the key is dropped, like an emptied text.
+  const renderSwitch = (field: SwitchField) => (
+    <Row key={field.key} label={field.label} htmlFor={`opt-${field.key}`} hint={field.hint}>
+      <Switch
+        id={`opt-${field.key}`}
+        checked={switchOn(field, opts[field.key])}
+        onCheckedChange={(on) =>
+          setOpts({
+            ...opts,
+            [field.key]: on === field.defaultOn ? "" : on ? SWITCH_ON : SWITCH_OFF,
+          })
+        }
       />
     </Row>
   );
@@ -588,8 +614,9 @@ export function StoreForm({
           </Card>
         )}
 
-        {ownTexts.length + ownColors.length > 0 && (
+        {ownTexts.length + ownColors.length + ownSwitches.length > 0 && (
           <Card title="Text & colours">
+            {ownSwitches.map(renderSwitch)}
             {ownTexts.map(renderText)}
             {ownColors.map(renderColor)}
           </Card>
@@ -599,6 +626,7 @@ export function StoreForm({
           <Card key={group} title={group} padded={false}>
             {slots.filter((f) => f.group === group).map(renderPicture)}
             <div className="px-5">
+              {switchFields.filter((f) => f.group === group).map(renderSwitch)}
               {textFields.filter((f) => f.group === group).map(renderText)}
               {colorFields.filter((f) => f.group === group).map(renderColor)}
             </div>
@@ -637,10 +665,10 @@ export function StoreForm({
 }
 
 /**
- * The theme to save: the store's as it was, with the template's text and
- * colour keys set from the form, or removed when left empty so the template
- * default applies. Keys of other templates are kept, so switching back to
- * one finds its settings where they were.
+ * The theme to save: the store's as it was, with the template's text,
+ * colour and switch keys set from the form, or removed when left empty so
+ * the template default applies. Keys of other templates are kept, so
+ * switching back to one finds its settings where they were.
  */
 export function themeWithOptions(
   theme: Record<string, string>,
@@ -649,7 +677,7 @@ export function themeWithOptions(
 ): Record<string, string> {
   const info = templateInfo(template);
   const out = { ...theme };
-  for (const field of [...info.texts, ...info.colors]) {
+  for (const field of [...info.texts, ...info.colors, ...(info.switches ?? [])]) {
     const value = (opts[field.key] ?? "").trim();
     if (value) out[field.key] = value;
     else delete out[field.key];

@@ -47,6 +47,20 @@ export type ColorField = {
   group?: string;
 };
 
+/** A part of the page a store may turn off, shown as a switch in its
+ * group's card. Stored in the store's theme under `key` as "on" or "off";
+ * anything else means the default. */
+export type SwitchField = {
+  key: string;
+  label: string;
+  defaultOn: boolean;
+  hint: string;
+  group?: string;
+};
+
+export const SWITCH_ON = "on";
+export const SWITCH_OFF = "off";
+
 export type TemplateInfo = {
   /** The value stored in `stores.template`. */
   id: string;
@@ -59,6 +73,8 @@ export type TemplateInfo = {
   /** Copy and colours the store may change; most templates have none. */
   texts: TextField[];
   colors: ColorField[];
+  /** Parts of the page the store may switch off; most templates have none. */
+  switches?: SwitchField[];
   /** True when the template has no size picker and sells only the live
    * product's default variant. The store form warns before switching a
    * multi-variant store onto such a template. */
@@ -308,6 +324,17 @@ const STORY_TEXTS: TextField[] = [
   { key: "footer_text", label: "Footer", defaultValue: "", maxLength: 80, hint: "The line at the very bottom. Empty: © the store's name · the product's title", placeholder: "© Store name · Product title" },
 ];
 
+/** Bazar Story's sections a store may leave off the page. */
+const STORY_SWITCHES: SwitchField[] = [
+  {
+    key: "show_features",
+    label: "Show this section",
+    defaultOn: true,
+    hint: "Off: the feature cards and their header link leave the page, and the later sections number from 01",
+    group: "Section 01 · Features",
+  },
+];
+
 export const TEMPLATE_CATALOG: Record<string, TemplateInfo> = {
   classic: {
     id: "classic",
@@ -457,9 +484,18 @@ export const TEMPLATE_CATALOG: Record<string, TemplateInfo> = {
     ],
     texts: STORY_TEXTS,
     colors: [],
+    switches: STORY_SWITCHES,
     singleVariant: false,
   },
 };
+
+/** Whether a switch is on, from its stored value ("on", "off", or anything
+ * else for the default). */
+export function switchOn(field: SwitchField, value: string | undefined): boolean {
+  if (value === SWITCH_ON) return true;
+  if (value === SWITCH_OFF) return false;
+  return field.defaultOn;
+}
 
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
@@ -469,8 +505,9 @@ export function isHexColor(value: string | undefined): value is string {
 }
 
 /**
- * Every text and colour key the template declares, mapped to the store's
- * value (from its theme) when it has a usable one and the default otherwise.
+ * Every text, colour and switch key the template declares, mapped to the
+ * store's value (from its theme) when it has a usable one and the default
+ * otherwise. A switch comes out as "on" or "off".
  * A colour that is not "#rrggbb" falls back too: it ends up in a style
  * attribute, so only that one shape is let through.
  */
@@ -487,6 +524,9 @@ export function resolveOptions(
   for (const field of info.colors) {
     const value = theme?.[field.key];
     out[field.key] = isHexColor(value) ? value.toLowerCase() : field.defaultValue;
+  }
+  for (const field of info.switches ?? []) {
+    out[field.key] = switchOn(field, theme?.[field.key]) ? SWITCH_ON : SWITCH_OFF;
   }
   return out;
 }

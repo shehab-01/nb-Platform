@@ -106,11 +106,23 @@ describe("template registry", () => {
     // Every section's copy is edited in its own card.
     expect(info.texts.filter((f) => !f.group).map((f) => f.key)).toEqual(["footer_text"]);
   });
+  it("story's features section is on unless switched off", () => {
+    const info = TEMPLATE_CATALOG.story;
+    expect(info.switches?.map((f) => [f.key, f.group])).toEqual([
+      ["show_features", "Section 01 · Features"],
+    ]);
+    expect(resolveOptions("story", {}).show_features).toBe("on");
+    expect(resolveOptions("story", { show_features: "off" }).show_features).toBe("off");
+    // Anything but "on" or "off" is the default.
+    expect(resolveOptions("story", { show_features: "no" }).show_features).toBe("on");
+    // Templates without switches resolve none.
+    expect(resolveOptions("classic", { show_features: "off" })).not.toHaveProperty("show_features");
+  });
   it("keeps every template inside the API's theme limits", () => {
     // backend api/schemas.py StoreCreate._theme: 120 keys, 40-char keys,
     // 400-char values.
     for (const info of Object.values(TEMPLATE_CATALOG)) {
-      const fields = [...info.texts, ...info.colors];
+      const fields = [...info.texts, ...info.colors, ...(info.switches ?? [])];
       expect(fields.length).toBeLessThanOrEqual(120);
       expect(new Set(fields.map((f) => f.key)).size).toBe(fields.length);
       for (const f of fields) expect(f.key.length).toBeLessThanOrEqual(40);

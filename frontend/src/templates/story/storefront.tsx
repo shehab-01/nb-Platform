@@ -19,7 +19,7 @@ import {
   trackViewItem,
 } from "@/lib/tracking";
 import { useOrderDraft } from "@/lib/use-order-draft";
-import { STORY_HIDE } from "@/templates/catalog";
+import { STORY_HIDE, SWITCH_OFF } from "@/templates/catalog";
 import { cooldownMessageBn } from "@/templates/cooldown";
 import { BlendArt, HarvestArt } from "@/templates/story/art";
 import { Arrow, Asterisk } from "@/templates/story/icons";
@@ -216,6 +216,10 @@ export function Storefront({ listing, store }: StorefrontProps) {
   const faqs = FAQS.map((n) => ({ n, q: t(`faq_${n}_q`), a: t(`faq_${n}_a`) })).filter((f) => f.q);
   const priceNote = t("price_note");
   const footer = t("footer_text") || `© ${store.name} · ${listing.title}`;
+  // Section 01 may be switched off (catalog STORY_SWITCHES); the sections
+  // after it then number from ০১ rather than skip it.
+  const showFeatures = options.show_features !== SWITCH_OFF;
+  const no = (n: number) => `০${bengaliNumber(showFeatures ? n : n - 1)}`;
 
   return (
     <div className="nb-st">
@@ -225,7 +229,7 @@ export function Storefront({ listing, store }: StorefrontProps) {
             <StoryLogo src={content.logo} alt={store.name} />
           </Jump>
           <div className="links">
-            <Jump to="about">বিশেষত্ব</Jump>
+            {showFeatures && <Jump to="about">বিশেষত্ব</Jump>}
             <Jump to="source">উৎসের গল্প</Jump>
             <Jump to="source">প্রস্তুত প্রণালী</Jump>
             {faqs.length > 0 && <Jump to="faq">সাধারণ প্রশ্ন</Jump>}
@@ -290,29 +294,31 @@ export function Storefront({ listing, store }: StorefrontProps) {
           </div>
         )}
 
-        <section id="about">
-          <div className="center">
-            <span className="eyebrow">০১ — বিশেষত্ব</span>
-            <h2>{t("features_title")}</h2>
-            {t("features_intro") && <p>{t("features_intro")}</p>}
-          </div>
-          <div className="bento">
-            {TILES.map(({ mark, look }, i) => (
-              <article key={i} className={`tile ${look}`}>
-                <div className="symbol" aria-hidden="true">
-                  {mark}
-                </div>
-                <div>
-                  <h3>{t(`tile_${i + 1}_title`)}</h3>
-                  {t(`tile_${i + 1}_text`) && <p>{t(`tile_${i + 1}_text`)}</p>}
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
+        {showFeatures && (
+          <section id="about">
+            <div className="center">
+              <span className="eyebrow">০১ — বিশেষত্ব</span>
+              <h2>{t("features_title")}</h2>
+              {t("features_intro") && <p>{t("features_intro")}</p>}
+            </div>
+            <div className="bento">
+              {TILES.map(({ mark, look }, i) => (
+                <article key={i} className={`tile ${look}`}>
+                  <div className="symbol" aria-hidden="true">
+                    {mark}
+                  </div>
+                  <div>
+                    <h3>{t(`tile_${i + 1}_title`)}</h3>
+                    {t(`tile_${i + 1}_text`) && <p>{t(`tile_${i + 1}_text`)}</p>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section id="source">
-          <div className="eyebrow">০২ — উৎস থেকে প্রস্তুতি</div>
+          <div className="eyebrow">{no(2)} — উৎস থেকে প্রস্তুতি</div>
           <h2 className="narrow">{t("story_title")}</h2>
           {t("story_intro") && <p>{t("story_intro")}</p>}
           <div className="journey6">
@@ -357,7 +363,7 @@ export function Storefront({ listing, store }: StorefrontProps) {
 
         <section id="order">
           <div className="center">
-            <span className="eyebrow">০৪ — অর্ডার</span>
+            <span className="eyebrow">{no(4)} — অর্ডার</span>
             <h2>{t("order_title")}</h2>
             {t("order_intro") && <p>{t("order_intro")}</p>}
           </div>
@@ -509,7 +515,7 @@ export function Storefront({ listing, store }: StorefrontProps) {
         {faqs.length > 0 && (
           <section id="faq">
             <div className="center">
-              <span className="eyebrow">০৫ — জানতে চাই</span>
+              <span className="eyebrow">{no(5)} — জানতে চাই</span>
               <h2>{t("faq_title")}</h2>
             </div>
             {faqs.map((f) => (

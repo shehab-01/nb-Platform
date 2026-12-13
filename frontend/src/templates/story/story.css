@@ -746,8 +746,8 @@
   .nb-st .strip {
     flex-wrap: wrap;
     font-size: 14px;
-    gap: 8px;
-    justify-content: flex-start;
+    gap: 8px 12px;
+    justify-content: center;
   }
   .nb-st .center {
     text-align: left;

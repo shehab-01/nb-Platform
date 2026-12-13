@@ -1128,10 +1128,13 @@ class StoreCreate(BaseModel):
     @field_validator("theme")
     @classmethod
     def _theme(cls, value: dict[str, str]) -> dict[str, str]:
-        if len(value) > 30:
+        # Room for a copy-heavy template (Bazar Story writes ~50 lines, an
+        # FAQ answer up to 300 characters) plus the keys of templates the
+        # store used before, which are kept for switching back.
+        if len(value) > 120:
             raise ValueError("Too many theme keys")
         for k, v in value.items():
-            if len(k) > 40 or len(v) > 200:
+            if len(k) > 40 or len(v) > 400:
                 raise ValueError("Theme entry too long")
             # Template colours (nav_color, footer_color, ...) end up in a
             # style attribute on the storefront; only "#rrggbb" gets there.

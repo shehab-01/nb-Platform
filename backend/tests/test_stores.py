@@ -83,3 +83,19 @@ def test_theme_colours_must_be_hex():
     for bad in ("red", "#12345", "#1a9c4d; background:url(x)"):
         with pytest.raises(ValidationError):
             StoreUpdate(theme={"nav_color": bad})
+
+
+def test_theme_has_room_for_a_copy_heavy_template():
+    from pydantic import ValidationError
+
+    from api.routers.stores import TEMPLATES
+    from api.schemas import StoreUpdate
+
+    assert "story" in TEMPLATES
+    # Bazar Story writes ~50 lines, an FAQ answer up to 300 characters.
+    many = {f"line_{i}": "ক" * 300 for i in range(100)}
+    assert len(StoreUpdate(theme=many).theme) == 100
+    with pytest.raises(ValidationError):
+        StoreUpdate(theme={f"line_{i}": "x" for i in range(121)})
+    with pytest.raises(ValidationError):
+        StoreUpdate(theme={"faq_1_a": "x" * 401})

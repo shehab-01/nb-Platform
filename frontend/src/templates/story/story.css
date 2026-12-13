@@ -1,0 +1,840 @@
+/*
+ * Bazar Story. The design's own stylesheet (mad-garlic-mobile-v10), its
+ * successive overrides folded together and every rule scoped under .nb-st,
+ * so nothing reaches the other templates or the admin. Bare element rules
+ * go through :where(.nb-st), which adds no weight, so the shared order
+ * success card's own classes still win inside the page. Desktop first, as
+ * drawn: the phone layout is the 760px block.
+ */
+
+.nb-st {
+  min-height: 100vh;
+  background: #fafbf7;
+  color: #181b16;
+  font-family: var(--font-hind, "Hind Siliguri"), sans-serif;
+}
+.nb-st *,
+.nb-st *::before,
+.nb-st *::after {
+  box-sizing: border-box;
+}
+:where(.nb-st) a {
+  color: inherit;
+  text-decoration: none;
+}
+:where(.nb-st) button,
+:where(.nb-st) input,
+:where(.nb-st) textarea {
+  font: inherit;
+}
+.nb-st section {
+  padding: 92px 0;
+  /* In-page links land below the sticky header. */
+  scroll-margin-top: 80px;
+}
+
+/* --- Header -------------------------------------------------------------- */
+
+.nb-st header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #fafbf7ed;
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid #e6e8df;
+}
+.nb-st nav {
+  max-width: 1180px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  gap: 20px;
+}
+.nb-st .logo {
+  display: block;
+  width: 145px;
+  height: 42px;
+  object-fit: cover;
+  object-position: center;
+}
+.nb-st .links {
+  display: flex;
+  gap: 30px;
+  font-size: 15px;
+  color: #62665c;
+}
+.nb-st .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #c4df35;
+  color: #151a0c;
+  border: 0;
+  border-radius: 12px;
+  padding: 14px 24px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.nb-st .btn:hover {
+  background: #b3ce25;
+  transform: translateY(-2px);
+}
+.nb-st .btn:disabled {
+  opacity: 0.65;
+  cursor: progress;
+  transform: none;
+}
+
+.nb-st main {
+  max-width: 1180px;
+  margin: auto;
+  padding: 0 24px;
+}
+
+/* --- Type ---------------------------------------------------------------- */
+
+:where(.nb-st) h1,
+:where(.nb-st) h2,
+:where(.nb-st) h3,
+:where(.nb-st) p {
+  margin: 0;
+}
+/* Tailwind's base resets headings to the body's weight; the design's are
+   the browser's bold. */
+:where(.nb-st) h1,
+:where(.nb-st) h2,
+:where(.nb-st) h3 {
+  font-weight: 700;
+}
+:where(.nb-st) h1 {
+  font-size: clamp(44px, 5.4vw, 76px);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  margin: 24px 0;
+}
+:where(.nb-st) h2 {
+  font-size: clamp(32px, 4vw, 52px);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  margin: 14px 0;
+}
+/* The story heading broke after its first words in the design; a measure
+   keeps a store's own heading wrapping about the same. */
+.nb-st h2.narrow {
+  max-width: 11em;
+}
+:where(.nb-st) h3 {
+  font-size: 25px;
+  line-height: 1.3;
+}
+:where(.nb-st) p {
+  color: #666c60;
+  font-size: 18px;
+  line-height: 1.65;
+}
+.nb-st .eyebrow {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  color: #68714b;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.nb-st .dot {
+  width: 8px;
+  height: 8px;
+  background: #a6c520;
+  border-radius: 50%;
+}
+
+/* --- Hero ---------------------------------------------------------------- */
+
+.nb-st .hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 24px;
+  background: radial-gradient(ellipse at 80% 40%, #e8efc9, transparent 65%);
+  padding: 70px 0;
+}
+.nb-st .hero p {
+  max-width: 430px;
+}
+.nb-st .hero-copy {
+  z-index: 1;
+}
+.nb-st .hero h1 em {
+  font-style: normal;
+  color: #637b19;
+}
+.nb-st .hero-photo img {
+  width: 100%;
+  height: auto;
+  mix-blend-mode: multiply;
+  display: block;
+}
+.nb-st .hero-action {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.nb-st .reveal {
+  animation: st-rise 0.65s ease both;
+}
+@keyframes st-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nb-st .strip {
+  display: flex;
+  justify-content: space-around;
+  gap: 20px;
+  border-top: 1px solid #e2e5db;
+  border-bottom: 1px solid #e2e5db;
+  padding: 24px 0;
+  color: #62665c;
+  font-size: 16px;
+}
+
+/* --- 01 Features --------------------------------------------------------- */
+
+.nb-st .center {
+  text-align: center;
+  max-width: 650px;
+  margin: 0 auto 42px;
+}
+.nb-st .bento {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 16px;
+}
+.nb-st .tile {
+  border: 1px solid #e3e7dc;
+  background: white;
+  border-radius: 26px;
+  padding: 30px;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: 0.25s;
+}
+.nb-st .tile:hover {
+  transform: translateY(-4px);
+  border-color: #b8cf50;
+}
+.nb-st .tile.big {
+  grid-row: span 2;
+  background: #e8f0cb;
+  min-height: 460px;
+}
+.nb-st .tile.dark {
+  background: #20271c;
+  color: white;
+}
+.nb-st .tile.dark p {
+  color: #b9c2b1;
+}
+.nb-st .tile p {
+  font-size: 16px;
+  margin-top: 10px;
+}
+.nb-st .symbol {
+  font-size: 42px;
+  color: #7b9321;
+}
+.nb-st .big .symbol {
+  font-size: 120px;
+  line-height: 1;
+}
+
+/* --- 02 Story ------------------------------------------------------------ */
+
+.nb-st .journey6 {
+  margin-top: 32px;
+  max-width: 760px;
+  margin-inline: auto;
+}
+.nb-st .stage6 {
+  border: 1px solid #e4e8dc;
+  background: white;
+  border-radius: 24px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: 12px;
+  gap: 18px;
+}
+/* The honey hunt is the wide one: picture on top, words under it. */
+.nb-st .stage6.first {
+  grid-template-columns: 1fr;
+  gap: 0;
+  padding: 10px;
+}
+.nb-st .stage6.first .art6 {
+  border-radius: 18px;
+  overflow: hidden;
+}
+.nb-st .stage6.first .steptext6 {
+  padding: 14px 10px;
+}
+.nb-st .art6 svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.nb-st .st-harvest {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+}
+.nb-st .st-harvest img {
+  object-fit: cover;
+}
+.nb-st .st-harvest svg {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+.nb-st .steptext6 {
+  padding: 12px;
+}
+.nb-st .steptext6 span {
+  font-size: 13px;
+  color: #667536;
+  font-weight: 700;
+}
+.nb-st .steptext6 h3 {
+  margin: 8px 0;
+  font-size: 25px;
+}
+.nb-st .steptext6 p {
+  font-size: 16px;
+}
+.nb-st .link6 {
+  height: 54px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  color: #7d9420;
+  font-size: 22px;
+}
+.nb-st .link6 i {
+  position: absolute;
+  height: 40px;
+  width: 2px;
+  background: #c6d89b;
+  top: 0;
+}
+.nb-st .link6 i::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8ba622;
+  left: -2px;
+  animation: st-travel 2s infinite;
+}
+.nb-st .product6 {
+  background: #fff;
+  overflow: hidden;
+  border-radius: 18px;
+}
+.nb-st .product6 img {
+  display: block;
+  width: 100%;
+  height: auto;
+  mix-blend-mode: multiply;
+  animation: st-float 4s ease-in-out infinite;
+}
+.nb-st .final6 {
+  background: #f0f5d9;
+}
+.nb-st .final6 .btn {
+  margin-top: 14px;
+}
+.nb-st .note6 {
+  font-size: 12px;
+  margin-top: 15px;
+  text-align: center;
+}
+
+/* Step 2's jars and bowl. */
+.nb-st .pour6 {
+  transform-origin: 65px 75px;
+  animation: st-tilt 3s ease-in-out infinite;
+}
+.nb-st .garlic6 {
+  transform-origin: 255px 75px;
+  animation: st-tilt 3s ease-in-out infinite reverse;
+}
+.nb-st .stream6 {
+  stroke-dasharray: 8 12;
+  animation: st-flow 1s linear infinite;
+}
+.nb-st .swirl6 {
+  animation: st-flow 2s linear infinite;
+}
+
+/* Step 1's bees, mist and honey. */
+.nb-st .flight9 {
+  animation-name: st-flight-a;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.nb-st .flight9.f1 {
+  animation-name: st-flight-b;
+}
+.nb-st .flight9.f2 {
+  animation-name: st-flight-c;
+}
+.nb-st .wing9 {
+  animation: st-wing 0.09s linear infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.nb-st .fall9 {
+  animation: st-fall 2.8s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.nb-st .thread9 {
+  animation: st-thread 2.8s ease-in-out infinite;
+  stroke-dasharray: 18 5;
+}
+.nb-st .second9 {
+  animation-delay: -1.4s;
+}
+.nb-st .mist9 {
+  animation: st-mist 12s ease-in-out infinite alternate;
+}
+
+@keyframes st-travel {
+  to {
+    transform: translateY(35px);
+  }
+}
+@keyframes st-float {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes st-tilt {
+  50% {
+    transform: rotate(18deg);
+  }
+}
+@keyframes st-flow {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+@keyframes st-flight-a {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-12deg);
+  }
+  25% {
+    transform: translate(24px, -18px) rotate(12deg);
+  }
+  50% {
+    transform: translate(39px, 8px) rotate(155deg);
+  }
+  75% {
+    transform: translate(9px, 22px) rotate(190deg);
+  }
+}
+@keyframes st-flight-b {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  30% {
+    transform: translate(-34px, -18px) rotate(170deg);
+  }
+  65% {
+    transform: translate(-12px, 24px) rotate(20deg);
+  }
+}
+@keyframes st-flight-c {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  35% {
+    transform: translate(32px, -30px) rotate(-20deg);
+  }
+  70% {
+    transform: translate(-15px, -12px) rotate(170deg);
+  }
+}
+@keyframes st-wing {
+  to {
+    transform: scaleY(0.25);
+  }
+}
+@keyframes st-fall {
+  0% {
+    transform: translateY(0) scale(0.65);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--dy, 70px)) scale(1.1);
+    opacity: 0;
+  }
+}
+@keyframes st-thread {
+  50% {
+    opacity: 0.6;
+  }
+  to {
+    stroke-dashoffset: -46;
+  }
+}
+@keyframes st-mist {
+  to {
+    transform: translateX(45px);
+    opacity: 0.18;
+  }
+}
+
+/* --- 04 Order ------------------------------------------------------------ */
+
+.nb-st .checkout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.nb-st .panel {
+  background: white;
+  border: 1px solid #e1e5da;
+  border-radius: 26px;
+  padding: 32px;
+}
+.nb-st .mini {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+.nb-st .mini img {
+  flex: none;
+  width: 115px;
+  height: auto;
+  border-radius: 15px;
+  mix-blend-mode: multiply;
+}
+.nb-st .price {
+  font-size: 38px;
+  font-weight: 700;
+}
+.nb-st .muted {
+  font-size: 14px;
+  color: #777d70;
+}
+.nb-st .sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+.nb-st .size {
+  display: grid;
+  text-align: left;
+  border: 1px solid #dfe4d6;
+  background: #f8faf3;
+  border-radius: 11px;
+  padding: 8px 14px;
+  cursor: pointer;
+  line-height: 1.35;
+}
+.nb-st .size small {
+  color: #777d70;
+}
+.nb-st .size[aria-checked="true"] {
+  border-color: #92ab2c;
+  background: #eff5d7;
+  box-shadow: 0 0 0 2px #e9f1ce;
+  font-weight: 600;
+}
+.nb-st .qty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 24px 0;
+  padding: 15px 0;
+  border-block: 1px solid #e5e8df;
+}
+.nb-st .counter {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.nb-st .counter b {
+  min-width: 1.5em;
+  text-align: center;
+}
+.nb-st .counter button {
+  border: 1px solid #dfe4d6;
+  background: #f8faf3;
+  border-radius: 9px;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+}
+.nb-st .counter button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.nb-st .total {
+  display: flex;
+  justify-content: space-between;
+  font-size: 20px;
+  font-weight: 600;
+}
+:where(.nb-st) label {
+  display: block;
+  font-size: 15px;
+  margin: 16px 0 6px;
+}
+:where(.nb-st) input,
+:where(.nb-st) textarea {
+  width: 100%;
+  border: 1px solid #dce1d5;
+  border-radius: 11px;
+  background: #fafbf8;
+  padding: 12px;
+  outline: none;
+}
+:where(.nb-st) input:focus,
+:where(.nb-st) textarea:focus {
+  border-color: #92ab2c;
+  box-shadow: 0 0 0 3px #e9f1ce;
+}
+:where(.nb-st) input[aria-invalid="true"],
+:where(.nb-st) textarea[aria-invalid="true"] {
+  border-color: #d64545;
+}
+.nb-st form .btn {
+  width: 100%;
+  margin-top: 20px;
+}
+.nb-st .notice {
+  font-size: 14px;
+  background: #f2f3eb;
+  padding: 16px;
+  border-radius: 12px;
+  margin-top: 20px;
+}
+.nb-st .notice[data-error] {
+  background: #fdeceb;
+  color: #a12a2a;
+}
+
+/* --- 05 FAQ, footer ------------------------------------------------------ */
+
+:where(.nb-st) details {
+  border-bottom: 1px solid #e0e4da;
+  padding: 20px 0;
+}
+:where(.nb-st) summary {
+  cursor: pointer;
+  font-size: 19px;
+  font-weight: 500;
+}
+:where(.nb-st) details p {
+  margin-top: 12px;
+  font-size: 16px;
+}
+.nb-st footer {
+  border-top: 1px solid #e0e4da;
+  padding: 30px 24px;
+  text-align: center;
+  color: #72786a;
+}
+.nb-st .sticky-buy {
+  display: none;
+}
+.nb-st .st-closed {
+  text-align: center;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+/* --- Phone --------------------------------------------------------------- */
+
+@media (max-width: 760px) {
+  /* Room under the page for the sticky price bar. */
+  .nb-st {
+    padding-bottom: 85px;
+  }
+  .nb-st .links {
+    display: none;
+  }
+  .nb-st nav {
+    padding: 10px 16px;
+  }
+  .nb-st .logo {
+    width: 110px;
+  }
+  .nb-st .btn {
+    padding: 12px 16px;
+  }
+  .nb-st main {
+    max-width: 520px;
+    padding: 0 16px;
+  }
+  .nb-st section {
+    padding: 48px 0;
+  }
+  :where(.nb-st) h2 {
+    font-size: 34px;
+  }
+  .nb-st .hero {
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 8px;
+    padding: 30px 0 24px;
+    align-items: center;
+  }
+  .nb-st .hero h1 {
+    font-size: clamp(24px, 7vw, 36px);
+    letter-spacing: -0.04em;
+    margin: 12px 0;
+  }
+  .nb-st .hero p {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .nb-st .hero .eyebrow {
+    font-size: 11px;
+  }
+  .nb-st .hero-photo {
+    margin-right: -8px;
+  }
+  .nb-st .hero-action {
+    gap: 14px;
+    margin-top: 14px;
+    font-size: 14px;
+  }
+  .nb-st .hero-action .btn {
+    flex: 1;
+  }
+  .nb-st .strip {
+    flex-wrap: wrap;
+    font-size: 14px;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+  .nb-st .center {
+    text-align: left;
+    margin-bottom: 24px;
+  }
+  .nb-st .bento {
+    grid-template-columns: 1fr 1fr;
+  }
+  .nb-st .tile {
+    min-height: 155px;
+    padding: 16px;
+    border-radius: 20px;
+  }
+  .nb-st .tile h3 {
+    font-size: 21px;
+  }
+  .nb-st .tile.big {
+    grid-column: span 2;
+    grid-row: auto;
+    min-height: 220px;
+  }
+  .nb-st .checkout {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .nb-st .panel {
+    padding: 20px;
+  }
+  .nb-st .mini img {
+    width: 90px;
+  }
+  .nb-st .price {
+    font-size: 32px;
+  }
+  /* 16px stops iOS zooming into a field on focus. */
+  :where(.nb-st) input,
+  :where(.nb-st) textarea {
+    font-size: 16px;
+  }
+  .nb-st .sticky-buy {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 12;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: #fafbf7f5;
+    border-top: 1px solid #dce1d5;
+    backdrop-filter: blur(16px);
+  }
+  .nb-st .sticky-buy b {
+    display: block;
+    font-size: 22px;
+  }
+  .nb-st .sticky-buy small {
+    color: #666c60;
+  }
+}
+
+@media (max-width: 600px) {
+  .nb-st .stage6 {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 10px;
+  }
+  .nb-st .steptext6 {
+    padding: 15px 10px 18px;
+  }
+  .nb-st .steptext6 h3 {
+    font-size: 23px;
+  }
+  .nb-st .product6 img {
+    max-width: 260px;
+    margin: auto;
+  }
+  .nb-st .link6 {
+    height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-st *,
+  .nb-st *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -15,6 +15,7 @@ const registry: Record<string, () => Promise<TemplateModule>> = {
   campaign2: () => import("@/templates/campaign2"),
   campaign3: () => import("@/templates/campaign3"),
   spotlight: () => import("@/templates/spotlight"),
+  story: () => import("@/templates/story"),
 };
 
 export function templateNames(): string[] {

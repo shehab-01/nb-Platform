@@ -90,6 +90,33 @@ describe("template registry", () => {
     expect(o.kicker).toBe("নতুন ক্যাম্পেইন");
     expect(o.prizes_title).toBe("পুরস্কার সমূহ");
   });
+  it("story has its logo, product picture and every line of copy", () => {
+    const info = TEMPLATE_CATALOG.story;
+    expect(info.singleVariant).toBe(false);
+    expect(Object.keys(resolveContent("story", {}))).toEqual(["logo", "story_product"]);
+    expect(resolveContent("story", {}).logo).toBe("/templates/story/logo.webp");
+    const o = resolveOptions("story", { hero_line1: "নতুন শিরোনাম", strip_2: "-" });
+    expect(o.hero_line1).toBe("নতুন শিরোনাম");
+    // A dash is kept as typed; the page reads it as "leave this off".
+    expect(o.strip_2).toBe("-");
+    expect(o.tile_1_title).toBe("মধু ও রসুনের অন্যরকম সমন্বয়");
+    // Questions 4 and 5 start empty and stay off the page until written.
+    expect(o.faq_4_q).toBe("");
+    expect(o.footer_text).toBe("");
+    // Every section's copy is edited in its own card.
+    expect(info.texts.filter((f) => !f.group).map((f) => f.key)).toEqual(["footer_text"]);
+  });
+  it("keeps every template inside the API's theme limits", () => {
+    // backend api/schemas.py StoreCreate._theme: 120 keys, 40-char keys,
+    // 400-char values.
+    for (const info of Object.values(TEMPLATE_CATALOG)) {
+      const fields = [...info.texts, ...info.colors];
+      expect(fields.length).toBeLessThanOrEqual(120);
+      expect(new Set(fields.map((f) => f.key)).size).toBe(fields.length);
+      for (const f of fields) expect(f.key.length).toBeLessThanOrEqual(40);
+      for (const f of info.texts) expect(f.maxLength).toBeLessThanOrEqual(400);
+    }
+  });
   it("loads a module with the two components", async () => {
     const tpl = await loadTemplate("classic");
     expect(typeof tpl.Storefront).toBe("function");

@@ -216,6 +216,98 @@ const CUSTOM_COLORS: ColorField[] = [
   })),
 ];
 
+/** Bazar Story: a text the store sets to this leaves that line, card or
+ * question off the page. Every Story text has a default, and an empty input
+ * means the default, so a dash is how a store says "nothing here". */
+export const STORY_HIDE = "-";
+
+const STORY_HIDE_HINT = "Type - to leave it off";
+
+/** Bazar Story's copy, in page order, grouped by the section it sits in.
+ * The defaults are the page as it was designed (Mad Garlic). */
+const STORY_TEXTS: TextField[] = [
+  // --- Hero
+  { key: "hero_kicker", label: "Kicker", defaultValue: "প্রিমিয়াম ফুডস", maxLength: 40, hint: `The small line above the headline. ${STORY_HIDE_HINT}`, group: "Hero" },
+  { key: "hero_line1", label: "Headline, line 1", defaultValue: "হিমালয়ের মধু।", maxLength: 40, hint: "Keep each line short: the headline shares the row with the picture on a phone", group: "Hero" },
+  { key: "hero_line2", label: "Headline, line 2", defaultValue: "রসুনের", maxLength: 40, hint: STORY_HIDE_HINT, group: "Hero" },
+  { key: "hero_accent", label: "Headline, green line", defaultValue: "অনন্য মিশ্রণ।", maxLength: 40, hint: `The last line, in green. ${STORY_HIDE_HINT}`, group: "Hero" },
+  { key: "hero_intro", label: "Intro", defaultValue: "ম্যাড হানি ও ফারমেন্টেড রসুনের সমন্বয়ে ম্যাড গার্লিক।", maxLength: 160, hint: `Under the headline. ${STORY_HIDE_HINT}`, group: "Hero" },
+  // --- Strip
+  ...[
+    "হিমালয়ের মধু",
+    "ফারমেন্টেড রসুন",
+    "ক্যারামেলাইজড স্বাদ",
+  ].map((value, i) => ({
+    key: `strip_${i + 1}`,
+    label: `Point ${i + 1}`,
+    defaultValue: value,
+    maxLength: 40,
+    hint: `A few words in the strip under the hero. ${STORY_HIDE_HINT}`,
+    group: "Highlights strip",
+  })),
+  // --- 01 Features
+  { key: "features_title", label: "Title", defaultValue: "সাধারণের বাইরে, স্বাদে অনন্য।", maxLength: 80, hint: "Section 01's heading", group: "Section 01 · Features" },
+  { key: "features_intro", label: "Intro", defaultValue: "কী কারণে ম্যাড গার্লিক আলাদা?", maxLength: 160, hint: `Under the heading. ${STORY_HIDE_HINT}`, group: "Section 01 · Features" },
+  ...[
+    ["মধু ও রসুনের অন্যরকম সমন্বয়", "দুটি স্বতন্ত্র উপাদানের মিশ্রণে গভীর, সমৃদ্ধ স্বাদ।", "The big green card"],
+    ["হিমালয়ের মধু", "পাহাড়ি উৎসের গল্প।", "Small card ◇"],
+    ["ফারমেন্টেশন", "রসুনের স্বাদে নতুন মাত্রা।", "Small card ◎"],
+    ["ক্যারামেলাইজড স্বাদ", "ঘন ও মোলায়েম অনুভূতি।", "The dark card ≈"],
+    ["সচেতন পছন্দ", "উপাদান ও নিরাপত্তা জেনে নিন।", "Small card ↗"],
+  ].flatMap(([title, text, where], i) => [
+    { key: `tile_${i + 1}_title`, label: `Card ${i + 1} title`, defaultValue: title, maxLength: 60, hint: where, group: "Section 01 · Features" },
+    { key: `tile_${i + 1}_text`, label: `Card ${i + 1} line`, defaultValue: text, maxLength: 120, hint: `Under the card's title. ${STORY_HIDE_HINT}`, group: "Section 01 · Features" },
+  ]),
+  // --- 02 Story
+  { key: "story_title", label: "Title", defaultValue: "হিমালয় থেকে আপনার কাছে।", maxLength: 80, hint: "Section 02's heading", group: "Section 02 · Story" },
+  { key: "story_intro", label: "Intro", defaultValue: "দুটি উপাদান। তিনটি ধাপ। এক অনন্য মিশ্রণ।", maxLength: 160, hint: `Under the heading. ${STORY_HIDE_HINT}`, group: "Section 02 · Story" },
+  ...[
+    ["০১ / সংগ্রহ", "নেপালের হিমালয়ের মধু", "খাড়া পাহাড়ের গায়ে বুনো মৌচাক থেকে ঐতিহ্যবাহী পদ্ধতিতে মধু সংগ্রহের দৃশ্য।", "Under the honey-hunting picture with the bees"],
+    ["০২ / মিশ্রণ", "মধু + ফারমেন্টেড রসুন", "দুটি উপাদান একত্রিত হয়ে তৈরি হয় বিশেষ মিশ্রণ।", "Under the two jars pouring into a bowl"],
+    ["০৩ / প্রস্তুত", "তৈরি হলো ম্যাড গার্লিক।", "এক অনন্য স্বাদের অভিজ্ঞতা।", "Under the product picture, above its order button"],
+  ].flatMap(([label, title, text, where], i) => [
+    { key: `step_${i + 1}_label`, label: `Step ${i + 1} label`, defaultValue: label, maxLength: 30, hint: `${where}. ${STORY_HIDE_HINT}`, group: "Section 02 · Story" },
+    { key: `step_${i + 1}_title`, label: `Step ${i + 1} title`, defaultValue: title, maxLength: 60, hint: where, group: "Section 02 · Story" },
+    { key: `step_${i + 1}_text`, label: `Step ${i + 1} line`, defaultValue: text, maxLength: 160, hint: STORY_HIDE_HINT, group: "Section 02 · Story" },
+  ]),
+  { key: "story_note", label: "Note", defaultValue: "মধু সংগ্রহের দৃশ্যটি AI-নির্মিত ধারণাগত ইলাস্ট্রেশন, প্রকৃত সংগ্রহের ফুটেজ নয়।", maxLength: 160, hint: `The small print under the story. ${STORY_HIDE_HINT}`, group: "Section 02 · Story" },
+  // --- 04 Order
+  { key: "order_title", label: "Title", defaultValue: "আপনার জন্য ম্যাড গার্লিক।", maxLength: 80, hint: "Section 04's heading, above the order form", group: "Section 04 · Order" },
+  { key: "order_intro", label: "Intro", defaultValue: "একই পেজে সহজ অর্ডার প্রক্রিয়া।", maxLength: 160, hint: `Under the heading. ${STORY_HIDE_HINT}`, group: "Section 04 · Order" },
+  { key: "price_note", label: "Price note", defaultValue: "প্রতি জার", maxLength: 40, hint: `Beside the price on the order card and the bar at the bottom. ${STORY_HIDE_HINT}`, group: "Section 04 · Order" },
+  { key: "delivery_note", label: "Delivery note", defaultValue: "ক্যাশ অন ডেলিভারি · সারা বাংলাদেশে ফ্রি ডেলিভারি", maxLength: 120, hint: `Under the total. ${STORY_HIDE_HINT}`, group: "Section 04 · Order" },
+  // --- 05 FAQ
+  { key: "faq_title", label: "Title", defaultValue: "সাধারণ প্রশ্ন", maxLength: 60, hint: "Section 05's heading", group: "Section 05 · FAQ" },
+  ...[
+    ["ম্যাড গার্লিক কী?", "মধু ও ফারমেন্টেড রসুনের একটি মিশ্রণ।"],
+    ["কীভাবে সেবন করব?", "ম্যাড হানির নিরাপদ মাত্রা নির্দিষ্ট নয়। পরীক্ষিত পণ্যের নির্দেশনা ও চিকিৎসকের পরামর্শ ছাড়া সেবন করবেন না।"],
+    ["কীভাবে অর্ডার করব?", "উপরের অর্ডার ফর্মে পরিমাণ ও ডেলিভারির তথ্য দিন। আমাদের প্রতিনিধি ফোন করে অর্ডারটি কনফার্ম করবেন।"],
+    ["", ""],
+    ["", ""],
+  ].flatMap(([question, answer], i) => [
+    {
+      key: `faq_${i + 1}_q`,
+      label: `Question ${i + 1}`,
+      defaultValue: question,
+      maxLength: 120,
+      hint: question ? `${STORY_HIDE_HINT}, with its answer` : "Optional: shows once written",
+      placeholder: question ? undefined : "No question",
+      group: "Section 05 · FAQ",
+    },
+    {
+      key: `faq_${i + 1}_a`,
+      label: `Answer ${i + 1}`,
+      defaultValue: answer,
+      maxLength: 300,
+      hint: "Opens under the question",
+      placeholder: answer ? undefined : "No answer",
+      group: "Section 05 · FAQ",
+    },
+  ]),
+  // --- Footer
+  { key: "footer_text", label: "Footer", defaultValue: "", maxLength: 80, hint: "The line at the very bottom. Empty: © the store's name · the product's title", placeholder: "© Store name · Product title" },
+];
+
 export const TEMPLATE_CATALOG: Record<string, TemplateInfo> = {
   classic: {
     id: "classic",
@@ -332,6 +424,39 @@ export const TEMPLATE_CATALOG: Record<string, TemplateInfo> = {
       { key: "nav_color", label: "Header colour", defaultValue: "#043d22", hint: "The bar with the logo" },
       { key: "footer_color", label: "Footer colour", defaultValue: "#05200f", hint: "The card at the bottom" },
     ],
+    singleVariant: false,
+  },
+  story: {
+    id: "story",
+    name: "Bazar Story",
+    description:
+      "A light, editorial page that tells the product's story before it sells: hero with the product, a strip of highlights, feature cards, a three-step origin story with the animated bees, then quantity, the order form and questions. Every line of copy is the store's to write.",
+    // No screenshot of its own yet: the product picture stands in.
+    preview: "/templates/story/product.webp",
+    highlights: [
+      "Story-led: hero, feature cards, three animated steps, FAQ",
+      "Quantity picker; a size picker appears when there are several sizes",
+      "Every heading, card and question written per store",
+      "Sticky price and order bar on phones",
+    ],
+    content: [
+      {
+        key: "logo",
+        label: "Logo",
+        defaultUrl: "/templates/story/logo.webp",
+        size: "290×84 · PNG or WebP",
+        hint: "Fills a 145×42 box in the light header and is cropped to it, so keep the logo inside that shape",
+      },
+      {
+        key: "story_product",
+        label: "Product picture",
+        defaultUrl: "/templates/story/product.webp",
+        size: "1080×1080 · WebP or PNG on white",
+        hint: "In the hero, the story's last step and the order card. A white ground blends into the page",
+      },
+    ],
+    texts: STORY_TEXTS,
+    colors: [],
     singleVariant: false,
   },
 };
